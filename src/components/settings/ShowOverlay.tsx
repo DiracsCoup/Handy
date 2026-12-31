@@ -28,6 +28,14 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
         value: "live",
         label: t("settings.advanced.overlay.style.options.live"),
       },
+      ...(document.documentElement.dataset.platform === "windows"
+        ? [
+            {
+              value: "inline",
+              label: t("settings.advanced.overlay.style.options.inline"),
+            },
+          ]
+        : []),
     ];
 
     const positionOptions = [
@@ -52,7 +60,11 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
       <>
         <SettingContainer
           title={t("settings.advanced.overlay.style.title")}
-          description={t("settings.advanced.overlay.style.description")}
+          description={t(
+            selectedStyle === "inline"
+              ? "settings.advanced.overlay.style.inlineDescription"
+              : "settings.advanced.overlay.style.description",
+          )}
           descriptionMode={descriptionMode}
           grouped={grouped}
         >
@@ -66,7 +78,7 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
           />
         </SettingContainer>
 
-        {selectedStyle !== "none" && (
+        {selectedStyle !== "none" && selectedStyle !== "inline" && (
           <SettingContainer
             title={t("settings.advanced.overlay.position.title")}
             description={t("settings.advanced.overlay.position.description")}

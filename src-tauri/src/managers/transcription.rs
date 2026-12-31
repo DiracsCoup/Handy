@@ -243,6 +243,9 @@ impl Drop for StreamWorkerGuard {
 
 #[derive(Clone)]
 pub struct TranscriptionManager {
+    pub(crate) inline: Arc<Mutex<Option<crate::inline::Session>>>,
+    // Only set on the worker clone so late callbacks cannot reach a new take.
+    inline_preview: Option<crate::inline::Preview>,
     /// The transcribe-cpp engine: owns the worker process, its model, and
     /// recovery from crashes and hangs.
     engine: EngineSupervisor,
@@ -283,6 +286,8 @@ pub struct TranscriptionManager {
 impl TranscriptionManager {
     pub fn new(app_handle: &AppHandle, model_manager: Arc<ModelManager>) -> Result<Self> {
         let manager = Self {
+            inline: Arc::new(Mutex::new(None)),
+            inline_preview: None,
             engine: EngineSupervisor::new(!transcribe_gpu_disabled_for_host()),
             model_manager,
             app_handle: app_handle.clone(),
@@ -836,7 +841,8 @@ impl TranscriptionManager {
         let (rx, cancelled) = self.router.open();
         self.stream_active.store(false, Ordering::Release);
 
-        let manager = self.clone();
+        let mut manager = self.clone();
+        manager.inline_preview = self.inline.lock().unwrap().as_ref().map(|s| s.preview());
         thread::spawn(move || manager.run_stream_worker(rx, cancelled, worker_id));
     }
 
@@ -952,6 +958,7 @@ impl TranscriptionManager {
     /// Abandon any live decode without producing text (e.g. on cancel). A
     /// chunk already decoding finishes; audio queued behind it is dropped.
     pub fn cancel_stream(&self) {
+        self.inline.lock().unwrap().take();
         if let Some(route) = self.router.take() {
             route.cancelled.store(true, Ordering::Release);
             let _ = route.tx.send(StreamCmd::Cancel);

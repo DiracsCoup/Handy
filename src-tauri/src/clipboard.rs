@@ -899,7 +899,11 @@ fn sends_keys(paste_method: PasteMethod) -> bool {
 
 /// Pastes `text` into the focused app. Call from a worker thread, never the main
 /// thread: it sleeps between steps (input injection hops via `with_enigo`).
-pub fn paste(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String> {
+pub fn paste(
+    text: String,
+    app_handle: AppHandle,
+    inline: Option<crate::inline::Session>,
+) -> Result<PasteOutcome, String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let settings = get_settings(&app_handle);
 
@@ -908,7 +912,7 @@ pub fn paste(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String
     // paste still runs as usual; only what Handy reports changes.
     let blocked =
         sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
-    let result = paste_as_configured(text, app_handle, settings);
+    let result = paste_as_configured(text, app_handle, settings, inline);
     if !blocked {
         return result.map(|()| PasteOutcome::Pasted);
     }
@@ -922,6 +926,7 @@ fn paste_as_configured(
     text: String,
     app_handle: AppHandle,
     settings: AppSettings,
+    inline: Option<crate::inline::Session>,
 ) -> Result<(), String> {
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
@@ -939,8 +944,13 @@ fn paste_as_configured(
         paste_method, paste_delay_ms, paste_delay_after_ms
     );
 
-    // Perform the paste operation
+    // Reconcile an existing draft exactly once, never paste it again in full.
+    let inserted = match inline {
+        Some(session) => session.finish(&text)?,
+        None => false,
+    };
     match paste_method {
+        _ if inserted => {}
         PasteMethod::None => {
             info!("PasteMethod::None selected - skipping paste action");
         }

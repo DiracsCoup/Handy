@@ -168,6 +168,7 @@ impl<'a> StreamSession<'a> {
         let on_progress = {
             let perf = Arc::clone(&perf);
             let app_handle = tm.app_handle.clone();
+            let inline = tm.inline_preview.clone();
             let preview_script = PreviewScript::new(settings.chinese_script, &output_language);
             move |progress: StreamProgress| {
                 let mut perf = lock_perf(&perf);
@@ -177,7 +178,11 @@ impl<'a> StreamSession<'a> {
                     perf.record_emit();
                     let (committed, tentative) =
                         preview_script.convert(&text.committed, &text.tentative);
-                    emit_stream_text(&app_handle, &committed, &tentative);
+                    if let Some(inline) = &inline {
+                        inline.update(&text.full);
+                    } else {
+                        emit_stream_text(&app_handle, &committed, &tentative);
+                    }
                 }
                 perf.maybe_log();
             }

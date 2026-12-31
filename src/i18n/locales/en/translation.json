@@ -511,9 +511,11 @@
       "overlay": {
         "style": {
           "title": "Overlay",
+          "inlineDescription": "Use a Streaming model to see words at the cursor as you speak. Keep the same text box focused until Handy finishes. Unsupported fields and models receive text when you stop. Inline recording includes pauses to preserve the last syllable.",
           "description": "Choose the recording overlay: None hides it, Minimal shows a compact pill, Live shows transcription in real time as you speak (streaming-capable models only — look for the Streaming badge in the model picker). On Linux 'None' is recommended.",
           "options": {
             "none": "None",
+            "inline": "Live in text box (no overlay)",
             "minimal": "Minimal",
             "live": "Live"
           }

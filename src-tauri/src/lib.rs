@@ -11,6 +11,7 @@ mod clipboard;
 mod commands;
 pub mod engine_supervisor;
 mod helpers;
+mod inline;
 mod input;
 mod language_detection;
 mod languages;
@@ -1116,7 +1117,7 @@ pub fn run(cli_args: CliArgs) {
             // can do a single atomic load instead of reading the Tauri store.
             // Kept in sync by shortcut::change_overlay_style_setting.
             overlay::update_overlay_enabled_cache(
-                settings.overlay_style != settings::OverlayStyle::None,
+                settings.overlay_style.shows_window(),
             );
 
             // Pre-warm GPU/accelerator enumeration on a background thread. The first

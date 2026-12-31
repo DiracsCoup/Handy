@@ -143,6 +143,13 @@ pub enum OverlayStyle {
     None,
     Minimal,
     Live,
+    Inline,
+}
+
+impl OverlayStyle {
+    pub fn shows_window(self) -> bool {
+        matches!(self, Self::Minimal | Self::Live)
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
